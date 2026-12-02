@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { streamChat, type ChatMessage, type Source } from "../api";
 import { SourceChips } from "./SourceChips";
+import { useI18n } from "../i18n";
 
 type Props = { jobDescription: string; resume: string };
 
 export function Chat({ jobDescription, resume }: Props) {
+  const { lang, t } = useI18n();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -36,9 +38,10 @@ export function Chat({ jobDescription, resume }: Props) {
         history,
         (token) => updateLastMessage((last) => ({ ...last, content: last.content + token })),
         (sources: Source[]) => updateLastMessage((last) => ({ ...last, sources })),
+        lang,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Chat failed.");
+      setError(err instanceof Error ? err.message : t.chatFailed);
     } finally {
       setStreaming(false);
     }
@@ -47,12 +50,12 @@ export function Chat({ jobDescription, resume }: Props) {
   return (
     <section className="card chat" id="coach" aria-labelledby="chat-title">
       <h2 id="chat-title" className="card-title">
-        Interview coach
+        {t.coachTitle}
       </h2>
       <ol className="messages" aria-live="polite">
         {messages.map((m, i) => (
           <li key={i} className={`message message-${m.role}`}>
-            <span className="visually-hidden">{m.role === "user" ? "You:" : "Coach:"}</span>
+            <span className="visually-hidden">{m.role === "user" ? t.you : t.coach}</span>
             {m.content || "…"}
             {m.role === "assistant" && <SourceChips sources={m.sources} />}
           </li>
@@ -65,17 +68,17 @@ export function Chat({ jobDescription, resume }: Props) {
       )}
       <form onSubmit={send} className="chat-form">
         <label htmlFor="chat-input" className="visually-hidden">
-          Your message
+          {t.yourMessage}
         </label>
         <input
           id="chat-input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="e.g. How should I explain my testing experience?"
+          placeholder={t.chatPlaceholder}
           maxLength={4000}
         />
         <button type="submit" disabled={streaming || !input.trim()}>
-          {streaming ? "Thinking…" : "Send"}
+          {streaming ? t.thinking : t.send}
         </button>
       </form>
     </section>

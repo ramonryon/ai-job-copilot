@@ -23,6 +23,46 @@
   box-sizing: border-box;
 }
 
+/* Scrollbars that match the dark UI. Firefox uses the standard properties;
+   Chromium and Safari use the ::-webkit-scrollbar rules below (gradient, no arrows). */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #6d4fd8 transparent;
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #7c3aed, #3b82f6);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #8b5cf6, #38bdf8);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+}
+
+*::-webkit-scrollbar-corner,
+*::-webkit-resizer {
+  background: transparent;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -127,6 +167,42 @@ h3 {
   margin: 0;
   color: var(--muted);
   max-width: 640px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lang-switch {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.lang-switch button {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
+}
+
+.lang-switch button:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  color: var(--text);
+}
+
+.lang-switch button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--gradient);
 }
 
 .badge {
@@ -250,11 +326,64 @@ h3 {
   grid-column: 1 / -1;
 }
 
-label {
+.field {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+}
+
+.field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.field-header > label:first-child {
   font-weight: 500;
+}
+
+.upload-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  min-height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  background: var(--accent-soft);
+  color: #c4b5fd;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.upload-chip:hover {
+  color: #fff;
+  background: rgba(139, 92, 246, 0.3);
+}
+
+.upload-chip:focus-within {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+.upload-chip .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.field-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--good);
+}
+
+.field-note-error {
+  color: var(--bad);
 }
 
 textarea,

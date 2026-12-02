@@ -31,3 +31,8 @@ When you use an excerpt, cite it inline like [file.pdf #2].
 If the excerpts do not contain the answer, say so instead of guessing."""
 
 NO_CONTEXT = "(no documents uploaded)"
+
+LANGUAGE_INSTRUCTIONS = {
+    "en": "Write every text value in English.",
+    "pt": "Write every text value in Brazilian Portuguese (pt-BR), keeping technology names in English.",
+}

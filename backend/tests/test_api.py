@@ -99,3 +99,26 @@ def test_chat_without_documents_sends_empty_sources(client):
     with client.stream("POST", "/api/chat", headers=SESSION, json=chat_payload("Hi")) as res:
         text = "".join(res.iter_text())
     assert text.startswith('data: {"sources": []}')
+
+
+def test_extract_resume_returns_text_without_storing(client):
+    res = client.post("/api/resume/extract", files={"file": ("resume.txt", RESUME.encode(), "text/plain")})
+    assert res.status_code == 200
+    assert res.json() == {"text": RESUME, "truncated": False}
+    assert client.get("/api/documents", headers=SESSION).json() == []
+
+
+def test_extract_resume_rejects_unreadable_pdf(client):
+    res = client.post("/api/resume/extract", files={"file": ("resume.pdf", b"not a pdf", "application/pdf")})
+    assert res.status_code == 400
+
+
+def test_analyze_answers_in_portuguese(client):
+    res = client.post("/api/analyze", json={"job_description": JOB, "resume": RESUME, "language": "pt"})
+    assert res.status_code == 200
+    assert res.json()["summary"].startswith("Análise offline")
+
+
+def test_analyze_rejects_unknown_language(client):
+    res = client.post("/api/analyze", json={"job_description": JOB, "resume": RESUME, "language": "fr"})
+    assert res.status_code == 422

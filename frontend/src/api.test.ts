@@ -15,6 +15,11 @@ describe("errorDetail", () => {
     expect(await errorDetail(res, "fallback")).toBe("The resume is too long (max. 20,000 characters).");
   });
 
+  it("explains errors in Portuguese when asked", async () => {
+    const res = json(422, { detail: [{ loc: ["body", "resume"], type: "string_too_short" }] });
+    expect(await errorDetail(res, "fallback", "pt")).toBe("O campo currículo é curto demais (mín. 20 caracteres).");
+  });
+
   it("uses the server message when there is one", async () => {
     expect(await errorDetail(json(400, { detail: "Only PDF files" }), "fallback")).toBe("Only PDF files");
   });

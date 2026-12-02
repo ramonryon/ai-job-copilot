@@ -12,8 +12,8 @@ import re
 from collections.abc import AsyncIterator
 from typing import Protocol
 
-from .prompts import ANALYZE_SYSTEM, CHAT_SYSTEM, NO_CONTEXT
-from .schemas import AnalyzeResponse, ChatMessage
+from .prompts import ANALYZE_SYSTEM, CHAT_SYSTEM, LANGUAGE_INSTRUCTIONS, NO_CONTEXT
+from .schemas import AnalyzeResponse, ChatMessage, Language
 
 # Skills the offline provider knows how to match. Order = display order.
 KNOWN_SKILLS = [
@@ -26,10 +26,17 @@ KNOWN_SKILLS = [
 
 
 class LLMProvider(Protocol):
-    async def analyze(self, job_description: str, resume: str) -> AnalyzeResponse: ...
+    async def analyze(
+        self, job_description: str, resume: str, language: Language = "en"
+    ) -> AnalyzeResponse: ...
 
     def chat(
-        self, job_description: str, resume: str, messages: list[ChatMessage], context: str = ""
+        self,
+        job_description: str,
+        resume: str,
+        messages: list[ChatMessage],
+        context: str = "",
+        language: Language = "en",
     ) -> AsyncIterator[str]: ...
 
 
@@ -41,12 +48,27 @@ def _has_skill(text: str, skill: str) -> bool:
 class OfflineProvider:
     """Deterministic keyword-based provider. No API key, no network."""
 
-    async def analyze(self, job_description: str, resume: str) -> AnalyzeResponse:
+    async def analyze(
+        self, job_description: str, resume: str, language: Language = "en"
+    ) -> AnalyzeResponse:
         required = [s for s in KNOWN_SKILLS if _has_skill(job_description, s)]
         matched = [s for s in required if _has_skill(resume, s)]
         missing = [s for s in required if s not in matched]
         score = round(100 * len(matched) / len(required)) if required else 0
 
+        if language == "pt":
+            return AnalyzeResponse(
+                match_score=score,
+                summary=(
+                    f"Análise offline: o currículo menciona {len(matched)} das "
+                    f"{len(required)} habilidades encontradas na vaga. "
+                    "Configure OPENAI_API_KEY para uma análise completa com IA."
+                ),
+                strengths=[f"O currículo menciona {s}" for s in matched],
+                gaps=[f"Sem evidência de {s} no currículo" for s in missing],
+                suggested_bullets=[],
+                interview_questions=[f"Conte sobre um projeto em que você usou {s}." for s in matched[:3]],
+            )
         return AnalyzeResponse(
             match_score=score,
             summary=(
@@ -61,15 +83,28 @@ class OfflineProvider:
         )
 
     async def chat(
-        self, job_description: str, resume: str, messages: list[ChatMessage], context: str = ""
+        self,
+        job_description: str,
+        resume: str,
+        messages: list[ChatMessage],
+        context: str = "",
+        language: Language = "en",
     ) -> AsyncIterator[str]:
         last = messages[-1].content
-        found = "I found relevant excerpts in your documents. " if context else ""
-        reply = (
-            "Offline mode: set OPENAI_API_KEY to get real coaching. "
-            f'You asked: "{last}". {found}Tip: answer with Situation, Action and Result, '
-            "using a real example from your resume."
-        )
+        if language == "pt":
+            found = "Encontrei trechos relevantes nos seus documentos. " if context else ""
+            reply = (
+                "Modo offline: configure OPENAI_API_KEY para receber coaching de verdade. "
+                f'Você perguntou: "{last}". {found}Dica: responda com Situação, Ação e Resultado, '
+                "usando um exemplo real do seu currículo."
+            )
+        else:
+            found = "I found relevant excerpts in your documents. " if context else ""
+            reply = (
+                "Offline mode: set OPENAI_API_KEY to get real coaching. "
+                f'You asked: "{last}". {found}Tip: answer with Situation, Action and Result, '
+                "using a real example from your resume."
+            )
         for word in reply.split(" "):
             yield word + " "
 
@@ -81,13 +116,15 @@ class OpenAIProvider:
         self.client = AsyncOpenAI(api_key=api_key)
         self.model = model
 
-    async def analyze(self, job_description: str, resume: str) -> AnalyzeResponse:
+    async def analyze(
+        self, job_description: str, resume: str, language: Language = "en"
+    ) -> AnalyzeResponse:
         completion = await self.client.chat.completions.create(
             model=self.model,
             temperature=0.2,
             response_format={"type": "json_object"},
             messages=[
-                {"role": "system", "content": ANALYZE_SYSTEM},
+                {"role": "system", "content": f"{ANALYZE_SYSTEM}\n{LANGUAGE_INSTRUCTIONS[language]}"},
                 {
                     "role": "user",
                     "content": f"JOB DESCRIPTION:\n{job_description}\n\nRESUME:\n{resume}",
@@ -98,11 +135,17 @@ class OpenAIProvider:
         return AnalyzeResponse.model_validate(data)
 
     async def chat(
-        self, job_description: str, resume: str, messages: list[ChatMessage], context: str = ""
+        self,
+        job_description: str,
+        resume: str,
+        messages: list[ChatMessage],
+        context: str = "",
+        language: Language = "en",
     ) -> AsyncIterator[str]:
         system = CHAT_SYSTEM.format(
             job_description=job_description, resume=resume, context=context or NO_CONTEXT
         )
+        system += f"\n{LANGUAGE_INSTRUCTIONS[language]}"
         stream = await self.client.chat.completions.create(
             model=self.model,
             temperature=0.5,

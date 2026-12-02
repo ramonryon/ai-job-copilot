@@ -1,5 +1,5 @@
 /** Small stroke icons used by the sidebar and card headers. Decorative: hidden from screen readers. */
-type IconProps = { name: "logo" | "analyze" | "report" | "documents" | "coach" | "spark" };
+type IconProps = { name: "logo" | "analyze" | "report" | "documents" | "coach" | "spark" | "upload" };
 
 const paths: Record<IconProps["name"], JSX.Element> = {
   logo: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor" stroke="none" />,
@@ -19,6 +19,7 @@ const paths: Record<IconProps["name"], JSX.Element> = {
     </>
   ),
   coach: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />,
+  upload: <path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />,
   spark: <path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6" />,
 };
 
