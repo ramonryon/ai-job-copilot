@@ -18,7 +18,7 @@ from .rag import (
     get_knowledge_base,
     to_sources,
 )
-from .schemas import AnalyzeRequest, AnalyzeResponse, ChatRequest
+from .schemas import MAX_TEXT, AnalyzeRequest, AnalyzeResponse, ChatRequest
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("ai-job-copilot")
@@ -57,12 +57,25 @@ def health(provider: LLMProvider = Depends(provider_dep)) -> dict:
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 async def analyze(req: AnalyzeRequest, provider: LLMProvider = Depends(provider_dep)) -> AnalyzeResponse:
     try:
-        result = await provider.analyze(req.job_description, req.resume)
+        result = await provider.analyze(req.job_description, req.resume, req.language)
     except (ValidationError, json.JSONDecodeError) as exc:
         logger.warning("LLM returned an invalid analysis: %s", exc)
         raise HTTPException(status_code=502, detail="The AI returned an invalid answer. Try again.") from exc
     logger.info("analysis done score=%s", result.match_score)
     return result
+
+
+@app.post("/api/resume/extract")
+async def extract_resume(file: UploadFile = File(...)) -> dict:
+    """Reads a resume file (PDF, .md or .txt) and returns its text. Nothing is stored."""
+    data = await file.read(MAX_FILE_BYTES + 1)
+    filename = os.path.basename(file.filename or "resume.pdf")
+    try:
+        text = extract_text(filename, data).strip()
+    except DocumentError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    truncated = len(text) > MAX_TEXT
+    return {"text": text[:MAX_TEXT], "truncated": truncated}
 
 
 @app.get("/api/documents")
@@ -111,7 +124,9 @@ async def chat(
         # First event: which document excerpts were retrieved (the UI shows them as sources).
         yield f"data: {json.dumps({'sources': [asdict(s) for s in to_sources(docs)]})}\n\n"
         try:
-            async for token in provider.chat(req.job_description, req.resume, req.messages, context):
+            async for token in provider.chat(
+                req.job_description, req.resume, req.messages, context, req.language
+            ):
                 yield f"data: {json.dumps({'token': token})}\n\n"
         except Exception:  # noqa: BLE001 - report to the client instead of dropping the stream
             logger.exception("chat stream failed")

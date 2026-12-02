@@ -1,5 +1,8 @@
+import { useI18n } from "../i18n";
+
 /** Semicircle gauge for the match score (0–100). */
 export function ScoreGauge({ score }: { score: number }) {
+  const { t } = useI18n();
   const value = Math.max(0, Math.min(100, Math.round(score)));
   const radius = 80;
   const arc = Math.PI * radius;
@@ -10,7 +13,7 @@ export function ScoreGauge({ score }: { score: number }) {
       className="gauge"
       viewBox="0 0 200 116"
       role="img"
-      aria-label={`Match score: ${value} out of 100`}
+      aria-label={t.gaugeLabel(value)}
     >
       <defs>
         <linearGradient id="gauge-gradient" x1="0" y1="0" x2="1" y2="0">

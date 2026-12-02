@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { clearDocuments, listDocuments, uploadDocument, type StoredDocument } from "../api";
+import { useI18n } from "../i18n";
 
 export function KnowledgeBase() {
+  const { lang, t } = useI18n();
   const [documents, setDocuments] = useState<StoredDocument[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    listDocuments()
+    listDocuments(lang)
       .then(setDocuments)
       .catch(() => setDocuments([]));
+    // Load once on mount; the language only changes the error text.
   }, []);
 
   async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
@@ -19,10 +22,10 @@ export function KnowledgeBase() {
     setBusy(true);
     setError(null);
     try {
-      await uploadDocument(file);
-      setDocuments(await listDocuments());
+      await uploadDocument(file, lang);
+      setDocuments(await listDocuments(lang));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed.");
+      setError(err instanceof Error ? err.message : t.uploadFailed);
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -33,10 +36,10 @@ export function KnowledgeBase() {
     setBusy(true);
     setError(null);
     try {
-      await clearDocuments();
+      await clearDocuments(lang);
       setDocuments([]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove your documents.");
+      setError(err instanceof Error ? err.message : t.removeFailed);
     } finally {
       setBusy(false);
     }
@@ -45,15 +48,12 @@ export function KnowledgeBase() {
   return (
     <section className="card knowledge" id="documents" aria-labelledby="knowledge-title">
       <h2 id="knowledge-title" className="card-title">
-        Your career documents
+        {t.docsTitle}
       </h2>
-      <p className="hint">
-        Upload your resume, project READMEs or notes (PDF, .md or .txt, up to 2 MB). The interview coach searches
-        them before answering. Only you can see your files.
-      </p>
+      <p className="hint">{t.docsHint}</p>
       <div className="knowledge-actions">
         <label className="file-button">
-          {busy ? "Uploading…" : "Upload document"}
+          {busy ? t.uploading : t.uploadDocument}
           <input
             ref={inputRef}
             type="file"
@@ -65,7 +65,7 @@ export function KnowledgeBase() {
         </label>
         {documents.length > 0 && (
           <button type="button" className="secondary" onClick={handleClear} disabled={busy}>
-            Remove all
+            {t.removeAll}
           </button>
         )}
       </div>
@@ -78,7 +78,7 @@ export function KnowledgeBase() {
         <ul className="documents">
           {documents.map((doc) => (
             <li key={doc.source}>
-              {doc.source} <span className="muted">· {doc.chunks} excerpts</span>
+              {doc.source} <span className="muted">· {doc.chunks} {t.excerpts}</span>
             </li>
           ))}
         </ul>
