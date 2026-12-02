@@ -14,7 +14,7 @@
   --mid: #fbbf24;
   --bad: #fb7185;
   --radius: 22px;
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Arimo", Arial, system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--text);
   background: var(--bg);
 }
@@ -395,6 +395,7 @@ input {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 14px;
+  line-height: 1.55;
   resize: vertical;
   transition: border-color 0.2s;
 }
