@@ -43,8 +43,10 @@ export function KnowledgeBase() {
   }
 
   return (
-    <section className="knowledge" aria-labelledby="knowledge-title">
-      <h2 id="knowledge-title">Your career documents</h2>
+    <section className="card knowledge" id="documents" aria-labelledby="knowledge-title">
+      <h2 id="knowledge-title" className="card-title">
+        Your career documents
+      </h2>
       <p className="hint">
         Upload your resume, project READMEs or notes (PDF, .md or .txt, up to 2 MB). The interview coach searches
         them before answering. Only you can see your files.

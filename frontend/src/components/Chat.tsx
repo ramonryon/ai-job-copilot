@@ -45,8 +45,10 @@ export function Chat({ jobDescription, resume }: Props) {
   }
 
   return (
-    <section className="chat" aria-labelledby="chat-title">
-      <h2 id="chat-title">Interview coach</h2>
+    <section className="card chat" id="coach" aria-labelledby="chat-title">
+      <h2 id="chat-title" className="card-title">
+        Interview coach
+      </h2>
       <ol className="messages" aria-live="polite">
         {messages.map((m, i) => (
           <li key={i} className={`message message-${m.role}`}>
